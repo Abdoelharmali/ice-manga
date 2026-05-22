@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Ice Manga – Discover Manga</title>
+  <!-- Tailwind + Google Fonts + Font Awesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #050505;
+      color: #ededed;
+    }
+
+    /* Glass header */
+    .glass-header {
+      background: rgba(10, 10, 10, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, #00ffff, #7c3aed);
+      border-radius: 10px;
+    }
+
+    /* Card styles */
+    .manga-card {
+      background: rgba(18, 18, 24, 0.75);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(0, 255, 255, 0.1);
+      border-radius: 20px;
+      overflow: hidden;
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+    .manga-card:hover {
+      transform: translateY(-6px);
+      border-color: #00ffff;
+      box-shadow: 0 20px 30px -12px rgba(0, 255, 255, 0.2);
+    }
+    .card-img {
+      transition: transform 0.3s ease;
+    }
+    .manga-card:hover .card-img {
+      transform: scale(1.03);
+    }
+
+    /* Search suggestion dropdown */
+    .suggest-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      background: #0f0f14;
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 255, 255, 0.2);
+      border-radius: 20px;
+      margin-top: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+      z-index: 1000;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .suggest-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .suggest-item:hover {
+      background: rgba(0, 255, 255, 0.1);
+    }
+    .suggest-item img {
+      width: 48px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 12px;
+    }
+
+    /* Gradient text */
+    .gradient-logo {
+      background: linear-gradient(135deg, #00ffff, #a855f7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 800;
+    }
+
+    /* Loading spinner */
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(0, 255, 255, 0.2);
+      border-top: 3px solid #00ffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Back to top */
+    .back-to-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: linear-gradient(135deg, #00ffff, #7c3aed);
+      width: 44px;
+      height: 44px;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+      z-index: 99;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .back-to-top.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .back-to-top:hover {
+      transform: scale(1.08);
+    }
+
+    /* Buttons */
+    .official-btn {
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 40px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .official-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Header -->
+  <header class="glass-header fixed top-0 w-full z-50 py-3 px-4 flex flex-wrap items-center justify-between gap-3">
+    <div onclick="home()" class="flex items-center gap-2 cursor-pointer">
+      <i class="fas fa-snowflake text-cyan-400 text-2xl"></i>
+      <span class="text-2xl gradient-logo">ICE MANGA</span>
+    </div>
+
+    <div class="relative w-full max-w-md">
+      <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+      <input type="text" id="searchInput" placeholder="Search manga... One Piece, Naruto, Solo Leveling" 
+             class="w-full bg-gray-900/70 border border-gray-700 rounded-full py-2.5 pl-9 pr-4 text-sm focus:outline-none focus:border-cyan-400 transition">
+      <div id="suggestBox" class="suggest-dropdown hidden"></div>
+    </div>
+
+    <nav class="flex gap-4">
+      <button onclick="home()" class="text-cyan-400 hover:text-cyan-300 text-sm font-medium transition"><i class="fas fa-home mr-1"></i> Home</button>
+    </nav>
+  </header>
+
+  <script>
+  atOptions = {
+    'key' : 'ea6ad41c910cda2ab0719975fa12c344',
+    'format' : 'iframe',
+    'height' : 250,
+    'width' : 300,
+    'params' : {}
+  };
+</script>
+<script src="https://eminentpercentvandalism.com/ea6ad41c910cda2ab0719975fa12c344/invoke.js"></script>
+
+  <main class="pt-24 pb-16 px-4 max-w-7xl mx-auto" id="mainContent">
+    <!-- dynamic content will be injected here -->
+  </main>
+
+  <!-- Back to top button -->
+  <div id="backToTop" class="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+    <i class="fas fa-arrow-up text-white"></i>
+  </div>
+
+  <script>
+    const API = "https://api.jikan.moe/v4";
+    let currentPage = 1;
+    let isLoading = false;
+    let isHomeMode = true;
+    let scrollListenerAttached = false;
+
+    // DOM elements
+    const contentDiv = document.getElementById("mainContent");
+    const searchInput = document.getElementById("searchInput");
+    const suggestBox = document.getElementById("suggestBox");
+
+    // Helper: show loading spinner inside any container
+    function showSpinner(container) {
+      if (!container) return;
+      container.innerHTML = `<div class="flex flex-col items-center justify-center py-16"><div class="spinner"></div><p class="text-gray-400 mt-3">Loading...</p></div>`;
+    }
+
+    // Helper: escape HTML
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+      });
+    }
+
+    // Generate manga card (reusable)
+    function createMangaCard(manga) {
+      const id = manga.mal_id;
+      const img = manga.images?.jpg?.image_url || 'https://via.placeholder.com/200x280?text=No+Cover';
+      const title = escapeHtml(manga.title || 'Untitled');
+      const score = manga.score ? manga.score.toFixed(1) : '?';
+      return `
+        <div class="manga-card" onclick="openManga(${id})">
+          <img src="${img}" class="card-img w-full h-56 object-cover" loading="lazy" onerror="this.src='https://via.placeholder.com/200x280?text=No+Image'">
+          <div class="p-3">
+            <p class="text-cyan-300 font-semibold text-sm leading-tight line-clamp-2">${title}</p>
+            <div class="flex justify-between items-center mt-2">
+              <span class="text-yellow-400 text-xs"><i class="fas fa-star text-xs mr-1"></i> ${score}</span>
+              <span class="text-gray-500 text-xs">${manga.chapters || '?'} ch</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Render home screen with Top, New, and infinite scroll "All Manga"
+    async function home() {
+      // Clean up listeners
+      if (scrollListenerAttached) {
+        window.removeEventListener("scroll", infiniteScrollHandler);
+        scrollListenerAttached = false;
+      }
+      isHomeMode = true;
+      currentPage = 1;
+      showSpinner(contentDiv);
+      
+      try {
+        const [topRes, newRes] = await Promise.all([
+          fetch(`${API}/top/manga?limit=10`).then(r => r.json()),
+          fetch(`${API}/manga?order_by=start_date&sort=desc&limit=10`).then(r => r.json())
+        ]);
+        
+        const topManga = topRes.data || [];
+        const newManga = newRes.data || [];
+        
+        // Build HTML with sections
+        let html = `
+          <!-- Hero / Welcome -->
+          <div class="bg-gradient-to-r from-cyan-900/20 to-purple-900/20 rounded-2xl p-6 mb-8 text-center border border-cyan-500/20">
+            <i class="fas fa-snowflake text-cyan-400 text-4xl mb-2"></i>
+            <h1 class="text-3xl md:text-4xl font-bold gradient-logo">Discover Manga</h1>
+            <p class="text-gray-300 text-sm mt-2">Explore top rated, latest releases and endless manga</p>
+          </div>
+          
+          <!-- Top Rated -->
+          <div class="mb-10">
+            <div class="flex items-center gap-2 mb-4">
+              <i class="fas fa-trophy text-yellow-400 text-xl"></i>
+              <h2 class="text-2xl font-bold bg-gradient-to-r from-yellow-400 to-yellow-600 bg-clip-text text-transparent">Top Rated Manga</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+              ${topManga.map(m => createMangaCard(m)).join('')}
+            </div>
+          </div>
+          
+          <!-- New Manga -->
+          <div class="mb-10">
+            <div class="flex items-center gap-2 mb-4">
+              <i class="fas fa-sparkles text-green-400 text-xl"></i>
+              <h2 class="text-2xl font-bold bg-gradient-to-r from-green-400 to-emerald-500 bg-clip-text text-transparent">New Manga</h2>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+              ${newManga.map(m => createMangaCard(m)).join('')}
+            </div>
+          </div>
+          
+          <!-- All Manga (Infinite Scroll) -->
+          <div class="mb-4">
+            <div class="flex items-center gap-2 mb-4">
+              <i class="fas fa-infinity text-cyan-400 text-xl"></i>
+              <h2 class="text-2xl font-bold gradient-logo">All Manga</h2>
+            </div>
+            <div id="infiniteGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4"></div>
+            <div id="loaderArea" class="text-center py-6"></div>
+          </div>
+        `;
+        contentDiv.innerHTML = html;
+        
+        // Load first batch of all manga
+        await loadMoreManga(true);
+        
+        // Attach scroll listener
+        window.addEventListener("scroll", infiniteScrollHandler);
+        scrollListenerAttached = true;
+        
+      } catch (err) {
+        console.error(err);
+        contentDiv.innerHTML = `<div class="text-red-400 text-center py-10">Failed to load. Try again later.</div>`;
+      }
+    }
+    
+    // Load more manga for infinite scroll (only for "All Manga" section)
+    async function loadMoreManga(reset = false) {
+      if (isLoading) return;
+      isLoading = true;
+      
+      const loaderDiv = document.getElementById("loaderArea");
+      if (loaderDiv) loaderDiv.innerHTML = `<div class="spinner w-6 h-6 border-2 border-cyan-400 border-t-transparent mx-auto"></div><p class="text-gray-500 text-xs mt-2">Loading more...</p>`;
+      
+      try {
+        const res = await fetch(`${API}/manga?page=${currentPage}&limit=20`);
+        const data = await res.json();
+        const mangaList = data.data || [];
+        
+        const grid = document.getElementById("infiniteGrid");
+        if (grid) {
+          const newCards = mangaList.map(m => createMangaCard(m)).join('');
+          if (reset) grid.innerHTML = newCards;
+          else grid.innerHTML += newCards;
+        }
+        currentPage++;
+        isLoading = false;
+        if (loaderDiv) loaderDiv.innerHTML = "";
+      } catch (err) {
+        console.error(err);
+        if (loaderDiv) loaderDiv.innerHTML = `<p class="text-red-400">Failed to load more</p>`;
+        isLoading = false;
+      }
+    }
+    
+    // Infinite scroll handler
+    function infiniteScrollHandler() {
+      if (!isHomeMode) return;
+      const scrollPosition = window.innerHeight + window.scrollY;
+      const threshold = document.body.offsetHeight - 500;
+      if (scrollPosition >= threshold && !isLoading) {
+        loadMoreManga();
+      }
+    }
+    
+    // Manga detail page
+    async function openManga(id) {
+      // Remove infinite scroll while on detail page
+      if (scrollListenerAttached) {
+        window.removeEventListener("scroll", infiniteScrollHandler);
+        scrollListenerAttached = false;
+      }
+      isHomeMode = false;
+      showSpinner(contentDiv);
+      
+      try {
+        const res = await fetch(`${API}/manga/${id}/full`);
+        const data = await res.json();
+        const m = data.data;
+        if (!m) throw new Error("No data");
+        
+        const imgLarge = m.images?.jpg?.large_image_url || m.images?.jpg?.image_url || 'https://via.placeholder.com/300x400';
+        const title = escapeHtml(m.title);
+        const titleEncoded = encodeURIComponent(m.title);
+        
+        let statusClass = '';
+        let statusText = m.status || 'Unknown';
+        if (statusText.toLowerCase().includes('publishing')) statusClass = 'bg-green-600';
+        else if (statusText.toLowerCase().includes('finished')) statusClass = 'bg-purple-600';
+        else statusClass = 'bg-gray-600';
+        
+        const html = `
+          <button onclick="home()" class="text-cyan-400 hover:text-cyan-300 mb-4 flex items-center gap-1 transition"><i class="fas fa-arrow-left"></i> Back to Home</button>
+          
+          <div class="bg-gray-900/60 backdrop-blur-sm rounded-2xl p-5 md:flex gap-6 border border-gray-800">
+            <div class="md:w-64 flex-shrink-0">
+              <img src="${imgLarge}" class="w-full rounded-xl object-cover" onerror="this.src='https://via.placeholder.com/300x400'">
+            </div>
+            <div class="flex-1 mt-4 md:mt-0">
+              <h1 class="text-2xl md:text-3xl font-bold text-cyan-300">${title}</h1>
+              ${m.title_japanese ? `<p class="text-gray-400 text-sm">${escapeHtml(m.title_japanese)}</p>` : ''}
+              <div class="flex flex-wrap gap-3 mt-3">
+                <span class="bg-yellow-600/20 px-3 py-1 rounded-full text-sm"><i class="fas fa-star text-yellow-400 mr-1"></i> ${m.score || 'N/A'}</span>
+                <span class="bg-blue-600/20 px-3 py-1 rounded-full text-sm"><i class="fas fa-book"></i> ${m.volumes || '?'} vol</span>
+                <span class="bg-purple-600/20 px-3 py-1 rounded-full text-sm"><i class="fas fa-list"></i> ${m.chapters || '?'} ch</span>
+                <span class="${statusClass}/20 px-3 py-1 rounded-full text-sm">${statusText}</span>
+              </div>
+              ${m.authors && m.authors.length ? `<p class="text-gray-400 text-sm mt-3"><i class="fas fa-pen-fancy"></i> ${m.authors.map(a => escapeHtml(a.name)).join(', ')}</p>` : ''}
+              <p class="text-gray-300 text-sm mt-4 leading-relaxed">${escapeHtml(m.synopsis || 'No synopsis available.')}</p>
+              ${m.genres && m.genres.length ? `<div class="flex flex-wrap gap-2 mt-4">${m.genres.map(g => `<span class="bg-gray-800 px-2 py-1 rounded-full text-xs">${escapeHtml(g.name)}</span>`).join('')}</div>` : ''}
+            </div>
+          </div>
+          
+          <!-- Official reading platforms (purple themed) -->
+          <div class="mt-8 bg-gray-900/60 backdrop-blur-sm rounded-2xl p-5 border border-gray-800">
+            <h2 class="text-xl font-bold text-purple-300 flex items-center gap-2"><i class="fas fa-book-open"></i> Read Officially</h2>
+            <div class="flex flex-wrap gap-3 mt-4">
+              <!-- Previously added third-party links -->
+              <a href="https://mangafire.to/search?keyword=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-violet-600 to-purple-600"><i class="fas fa-fire"></i> MangaFire</a>
+              <a href="https://mangakatana.com/search?query=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-purple-600 to-fuchsia-600"><i class="fas fa-cat"></i> MangaKatana</a>
+              <a href="https://likemanga.io/search?q=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-pink-600 to-rose-600"><i class="fas fa-heart"></i> LikeManga</a>
+              <a href="https://mangamikan.com/search?q=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-indigo-600 to-purple-600"><i class="fas fa-m"></i> MangaMikan</a>
+              <a href="https://mangaread.org/search?keyword=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-purple-600 to-indigo-600"><i class="fas fa-book-reader"></i> MangaRead</a>
+              
+              <!-- New platforms -->
+              <a href="https://aquamanga.com/search?q=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-cyan-600 to-blue-600"><i class="fas fa-water"></i> Aqua Manga</a>
+              <a href="https://mangamirai.com/search?q=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-fuchsia-600 to-purple-600"><i class="fas fa-future"></i> Manga Mirai</a>
+              <a href="https://coffeemanga.io/search?q=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-amber-600 to-orange-600"><i class="fas fa-mug-hot"></i> Coffee Manga</a>
+              <a href="https://www.webtoons.com/en/search?keyword=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-green-600 to-teal-600"><i class="fas fa-globe"></i> Webtoon</a>
+              <a href="https://asurascans.com/?s=${titleEncoded}" target="_blank" class="official-btn bg-gradient-to-r from-red-600 to-pink-600"><i class="fas fa-dragon"></i> Asura Scans</a>
+            </div>
+            <p class="text-gray-500 text-xs mt-4">⚠️ Support creators by reading on official platforms when possible</p>
+          </div>
+        `;
+        contentDiv.innerHTML = html;
+      } catch (err) {
+        console.error(err);
+        contentDiv.innerHTML = `<div class="text-center text-red-400 py-10">Failed to load manga details.</div>`;
+      }
+    }
+    
+    // ================= SEARCH SUGGESTIONS =================
+    let searchDebounce;
+    searchInput.addEventListener("input", () => {
+      const query = searchInput.value.trim();
+      clearTimeout(searchDebounce);
+      if (query.length < 1) {
+        suggestBox.classList.add("hidden");
+        return;
+      }
+      searchDebounce = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API}/manga?q=${encodeURIComponent(query)}&limit=6`);
+          const data = await res.json();
+          const items = data.data || [];
+          if (!items.length) {
+            suggestBox.classList.add("hidden");
+            return;
+          }
+          suggestBox.innerHTML = items.map(m => `
+            <div class="suggest-item" onclick="selectSuggestion('${escapeHtml(m.title).replace(/'/g, "\\'")}', ${m.mal_id})">
+              <img src="${m.images?.jpg?.image_url || 'https://via.placeholder.com/48x68'}" onerror="this.src='https://via.placeholder.com/48x68'">
+              <div>
+                <div class="text-sm text-cyan-300 font-medium">${escapeHtml(m.title)}</div>
+                <div class="text-xs text-gray-400">⭐ ${m.score || '?'}</div>
+              </div>
+            </div>
+          `).join("");
+          suggestBox.classList.remove("hidden");
+        } catch(e) {
+          console.error(e);
+          suggestBox.classList.add("hidden");
+        }
+      }, 200);
+    });
+    
+    window.selectSuggestion = (title, id) => {
+      searchInput.value = title;
+      suggestBox.classList.add("hidden");
+      searchManga(title);
+    };
+    
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        suggestBox.classList.add("hidden");
+        searchManga(searchInput.value.trim());
+      }
+    });
+    
+    document.addEventListener("click", (e) => {
+      if (!searchInput.contains(e.target) && !suggestBox.contains(e.target)) {
+        suggestBox.classList.add("hidden");
+      }
+    });
+    
+    async function searchManga(query) {
+      if (!query) return;
+      if (scrollListenerAttached) {
+        window.removeEventListener("scroll", infiniteScrollHandler);
+        scrollListenerAttached = false;
+      }
+      isHomeMode = false;
+      showSpinner(contentDiv);
+      try {
+        const res = await fetch(`${API}/manga?q=${encodeURIComponent(query)}&limit=25`);
+        const data = await res.json();
+        const results = data.data || [];
+        if (!results.length) {
+          contentDiv.innerHTML = `<div class="text-center py-16"><i class="fas fa-search text-4xl text-gray-600 mb-3"></i><p class="text-gray-400">No results for "${escapeHtml(query)}"</p><button onclick="home()" class="mt-4 text-cyan-400 underline">Back to Home</button></div>`;
+          return;
+        }
+        const html = `
+          <button onclick="home()" class="text-cyan-400 hover:text-cyan-300 mb-4 flex items-center gap-1 transition"><i class="fas fa-arrow-left"></i> Back to Home</button>
+          <div class="bg-cyan-900/20 rounded-xl p-4 mb-6 border-l-4 border-cyan-400">
+            <h2 class="text-xl font-bold text-cyan-300"><i class="fas fa-search mr-2"></i> Search Results</h2>
+            <p class="text-gray-300 text-sm mt-1">${results.length} manga found for “${escapeHtml(query)}”</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            ${results.map(m => createMangaCard(m)).join('')}
+          </div>
+        `;
+        contentDiv.innerHTML = html;
+      } catch (err) {
+        console.error(err);
+        contentDiv.innerHTML = `<div class="text-center text-red-400 py-10">Search failed. Try again.</div>`;
+      }
+    }
+    
+    window.home = home;
+    window.openManga = openManga;
+    window.searchManga = searchManga;
+    
+    window.addEventListener("scroll", () => {
+      const btn = document.getElementById("backToTop");
+      if (window.scrollY > 400) btn.classList.add("show");
+      else btn.classList.remove("show");
+    });
+    
+    home();
+  </script>
+  <!-- POPUNDER AD -->
+<script src="https://eminentpercentvandalism.com/39/8d/24/398d242377996bf312b865e8076352f7.js"></script>
+
+</body>
+</html>
